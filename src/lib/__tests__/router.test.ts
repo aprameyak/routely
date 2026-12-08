@@ -263,4 +263,45 @@ describe("reward cap headroom", () => {
         expect(d.rewardsEarned).toBeCloseTo(1000);
         expect(d.detail.scores.find((s) => s.cardId === "capped")?.estimatedRewards).toBeCloseTo(530);
     });
+
+    describe("deterministic tie-breaking", () => {
+        const base = { amountCents: 10000, merchant: "Corner Shop", category: "other", isOnline: false } as const;
+
+        it("prefers lower utilization when rewards tie below the penalty band", () => {
+            const high = card({ id: "high", nickname: "High", creditLimit: 1000, currentBalance: 600 });
+            const low = card({ id: "low", nickname: "Low", creditLimit: 1000, currentBalance: 500 });
+            const d = routePayment([high, low], [], base);
+            expect(d.selectedCard?.id).toBe("low");
+        });
+
+        it("prefers the lower balance when utilization is identical", () => {
+            const heavy = card({ id: "heavy", nickname: "Heavy", creditLimit: 2000, currentBalance: 200 });
+            const light = card({ id: "light", nickname: "Light", creditLimit: 1000, currentBalance: 100 });
+            const d = routePayment([heavy, light], [], base);
+            expect(d.selectedCard?.id).toBe("light");
+        });
+
+        it("prefers the default card when everything else ties", () => {
+            const plain = card({ id: "plain", nickname: "Plain", creditLimit: 1000, currentBalance: 100 });
+            const def = card({ id: "def", nickname: "Default", isDefault: true, creditLimit: 1000, currentBalance: 100 });
+            const d = routePayment([plain, def], [], base);
+            expect(d.selectedCard?.id).toBe("def");
+        });
+
+        it("falls back to nickname order for a fully tied, non-default pair", () => {
+            const zed = card({ id: "zed", nickname: "Zed", creditLimit: 1000, currentBalance: 100 });
+            const ace = card({ id: "ace", nickname: "Ace", creditLimit: 1000, currentBalance: 100 });
+            const d = routePayment([zed, ace], [], base);
+            expect(d.selectedCard?.id).toBe("ace");
+        });
+
+        it("is stable regardless of input order", () => {
+            const zed = card({ id: "zed", nickname: "Zed", creditLimit: 1000, currentBalance: 100 });
+            const ace = card({ id: "ace", nickname: "Ace", creditLimit: 1000, currentBalance: 100 });
+            const a = routePayment([zed, ace], [], base);
+            const b = routePayment([ace, zed], [], base);
+            expect(a.selectedCard?.id).toBe("ace");
+            expect(b.selectedCard?.id).toBe("ace");
+        });
+    });
 });
