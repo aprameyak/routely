@@ -163,6 +163,23 @@ function utilization(card: CardWithRewards): number | null {
 function wouldExceedLimit(card: CardWithRewards, amount: number): boolean {
     return card.creditLimit != null && card.currentBalance + amount > card.creditLimit;
 }
+// Deterministic tie-break for identical scores: lowest utilization first
+// (unknown treated as highest), then lowest balance, then the designated
+// default card, then nickname order so the outcome never depends on
+// insertion order.
+function compareScored(a: ScoredCard, b: ScoredCard): number {
+    if (a.score !== b.score)
+        return b.score - a.score;
+    const au = a.utilization ?? Infinity;
+    const bu = b.utilization ?? Infinity;
+    if (au !== bu)
+        return au - bu;
+    if (a.card.currentBalance !== b.card.currentBalance)
+        return a.card.currentBalance - b.card.currentBalance;
+    if (a.card.isDefault !== b.card.isDefault)
+        return a.card.isDefault ? -1 : 1;
+    return a.card.nickname.localeCompare(b.card.nickname);
+}
 export function routePayment(cards: CardWithRewards[], rules: Rule[], ctx: RouteContext): RouteDecision {
     const at = ctx.at ?? new Date();
     const amount = ctx.amountCents / 100;
@@ -307,7 +324,7 @@ export function routePayment(cards: CardWithRewards[], rules: Rule[], ctx: Route
         }
         return { card, multiplier, estimatedRewards, score, utilization: util, notes };
     });
-    scored.sort((a, b) => b.score - a.score);
+    scored.sort(compareScored);
     const best = scored.find((s) => s.score >= 0) ?? null;
     const scoreRows = [
         ...scored.map((s) => ({
