@@ -26,6 +26,25 @@ export const loginSchema = z.object({
     email: z.email(),
     password: z.string().min(1),
 });
+const rewardRateSchema = z
+    .object({
+    category: categoryEnum,
+    multiplier: z.number().min(0).max(20),
+    note: z.string().max(120).optional(),
+    capCents: z.number().int().positive().optional(),
+    isRotating: z.boolean().optional(),
+    validFrom: z.coerce.date().optional(),
+    validTo: z.coerce.date().optional(),
+})
+    .superRefine((val, ctx) => {
+    if (val.validFrom && val.validTo && val.validFrom > val.validTo) {
+        ctx.addIssue({
+            code: "custom",
+            message: "The reward window's end date is before its start date.",
+            path: ["validTo"],
+        });
+    }
+});
 export const cardSchema = z.object({
     nickname: z.string().trim().min(1).max(60),
     brand: z.enum(CARD_BRANDS),
@@ -35,13 +54,7 @@ export const cardSchema = z.object({
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     creditLimit: z.number().positive().optional().nullable(),
     isDefault: z.boolean().optional(),
-    rewards: z
-        .array(z.object({
-        category: categoryEnum,
-        multiplier: z.number().min(0).max(20),
-        note: z.string().max(120).optional(),
-    }))
-        .optional(),
+    rewards: z.array(rewardRateSchema).optional(),
 });
 const ruleConditionsSchema = z.object({
     categories: z.array(z.string()).optional(),

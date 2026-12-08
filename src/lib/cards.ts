@@ -42,6 +42,10 @@ export async function createCard(userId: string, input: CardInput) {
                         category: r.category,
                         multiplier: r.multiplier,
                         note: r.note,
+                        capCents: r.capCents,
+                        isRotating: r.isRotating ?? false,
+                        validFrom: r.validFrom,
+                        validTo: r.validTo,
                     })),
                 }
                 : {
@@ -87,6 +91,10 @@ export async function updateCard(userId: string, cardId: string, patch: Partial<
                             category: r.category,
                             multiplier: r.multiplier,
                             note: r.note,
+                            capCents: r.capCents,
+                            isRotating: r.isRotating ?? false,
+                            validFrom: r.validFrom,
+                            validTo: r.validTo,
                         })),
                     },
                 }
