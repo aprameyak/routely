@@ -20,6 +20,37 @@ describe("resolveMerchant", () => {
         expect(r.matched).toBe(false);
         expect(r.merchant).toBe("Obscure Local Cafe");
     });
+    it("falls back to other for unknown merchants without an mcc", () => {
+        const r = resolveMerchant("Random Corner Shop");
+        expect(r.matched).toBe(false);
+        expect(r.category).toBe("other");
+        expect(r.isOnline).toBe(true);
+        expect(r.mcc).toBeUndefined();
+    });
+    it("matches mixed-case merchant names", () => {
+        expect(resolveMerchant("AMAZON").merchant).toBe("Amazon");
+        expect(resolveMerchant("WhOlE fOoDs").merchant).toBe("Whole Foods");
+    });
+    it("trims whitespace around the query", () => {
+        const r = resolveMerchant("   target   ");
+        expect(r.merchant).toBe("Target");
+        expect(r.matched).toBe(true);
+    });
+    it("returns unmatched for empty strings", () => {
+        const r = resolveMerchant("");
+        expect(r.matched).toBe(false);
+        expect(r.category).toBe("other");
+    });
+    it("returns unmatched for whitespace-only strings", () => {
+        const r = resolveMerchant("   ");
+        expect(r.matched).toBe(false);
+        expect(r.category).toBe("other");
+    });
+    it("returns unmatched for special character inputs", () => {
+        const r = resolveMerchant("###@@@");
+        expect(r.matched).toBe(false);
+        expect(r.category).toBe("other");
+    });
 });
 describe("searchMerchants", () => {
     it("ranks exact Amazon above Amazon Fresh", () => {
