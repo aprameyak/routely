@@ -108,6 +108,55 @@ describe("routePayment", () => {
         expect(d.detail.strategy).toBe("force_rule");
         expect(d.multiplierUsed).toBe(4);
     });
+    describe("day-of-week rules", () => {
+        const weekend = rule({
+            id: "force-weekend",
+            action: "force",
+            conditions: JSON.stringify({ daysOfWeek: [0, 6] }),
+            forceCardId: "amex",
+        });
+        const tx = { amountCents: 5000, merchant: "Store", category: "other", isOnline: false };
+
+        it.each([
+            ["Friday", 5, "cash", "maximize_rewards", []],
+            ["Saturday", 6, "amex", "force_rule", ["force-weekend"]],
+            ["Sunday", 7, "amex", "force_rule", ["force-weekend"]],
+            ["Monday", 8, "cash", "maximize_rewards", []],
+        ] as const)("uses the expected card on %s", (_, date, cardId, strategy, appliedRuleIds) => {
+            const d = routePayment(cards, [weekend], {
+                ...tx,
+                at: new Date(2024, 3, date, 12),
+            });
+            expect(d.selectedCard?.id).toBe(cardId);
+            expect(d.detail.strategy).toBe(strategy);
+            expect(d.detail.appliedRuleIds).toEqual(appliedRuleIds);
+        });
+
+        it("uses the highest-priority matching day rule when conditions overlap", () => {
+            const sunday = rule({
+                id: "force-sunday",
+                action: "force",
+                priority: 200,
+                conditions: JSON.stringify({ daysOfWeek: [0] }),
+                forceCardId: "flex",
+            });
+            const monday = rule({
+                id: "force-monday",
+                action: "force",
+                priority: 300,
+                conditions: JSON.stringify({ daysOfWeek: [1] }),
+                forceCardId: "sapphire",
+            });
+
+            const d = routePayment(cards, [weekend, monday, sunday], {
+                ...tx,
+                at: new Date(2024, 3, 7, 12),
+            });
+            expect(d.selectedCard?.id).toBe("flex");
+            expect(d.detail.strategy).toBe("force_rule");
+            expect(d.detail.appliedRuleIds).toEqual(["force-sunday"]);
+        });
+    });
     it("excludes Sapphire on large online carts", () => {
         const d = routePayment(cards, [
             rule({
