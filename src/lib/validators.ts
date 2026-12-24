@@ -64,6 +64,9 @@ const ruleConditionsSchema = z.object({
     daysOfWeek: z.array(z.number().int().min(0).max(6)).optional(),
     onlineOnly: z.boolean().optional(),
     inStoreOnly: z.boolean().optional(),
+}).refine((val) => !(val.onlineOnly && val.inStoreOnly), {
+    message: "onlineOnly and inStoreOnly cannot both be true",
+    path: ["inStoreOnly"],
 });
 export const ruleBaseSchema = z.object({
     name: z.string().trim().min(1).max(80),
