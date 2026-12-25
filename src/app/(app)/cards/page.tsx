@@ -124,17 +124,21 @@ export default function CardsPage() {
         await load();
     }
     async function toggleActive(card: Card) {
-        await fetch(`/api/cards/${card.id}`, {
+        const res = await fetch(`/api/cards/${card.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ isActive: !card.isActive }),
         });
+        if (!res.ok)
+            alert("Could not update card");
         await load();
     }
     async function remove(card: Card) {
         if (!confirm(`Remove ${card.nickname}?`))
             return;
-        await fetch(`/api/cards/${card.id}`, { method: "DELETE" });
+        const res = await fetch(`/api/cards/${card.id}`, { method: "DELETE" });
+        if (!res.ok)
+            alert("Could not remove card");
         await load();
     }
     return (<div>
