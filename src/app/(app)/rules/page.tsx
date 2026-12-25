@@ -112,17 +112,21 @@ export default function RulesPage() {
         await load();
     }
     async function toggle(rule: Rule) {
-        await fetch(`/api/rules/${rule.id}`, {
+        const res = await fetch(`/api/rules/${rule.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ enabled: !rule.enabled }),
         });
+        if (!res.ok)
+            alert("Could not update rule");
         await load();
     }
     async function remove(rule: Rule) {
         if (!confirm(`Delete rule “${rule.name}”?`))
             return;
-        await fetch(`/api/rules/${rule.id}`, { method: "DELETE" });
+        const res = await fetch(`/api/rules/${rule.id}`, { method: "DELETE" });
+        if (!res.ok)
+            alert("Could not delete rule");
         await load();
     }
     return (<div>
