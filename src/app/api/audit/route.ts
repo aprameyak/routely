@@ -5,7 +5,7 @@ export async function GET(req: Request) {
     try {
         const user = await requireUser();
         const { searchParams } = new URL(req.url);
-        const limit = Math.min(Number(searchParams.get("limit") ?? 100), 500);
+        const limit = Math.max(1, Math.min(Math.trunc(Number(searchParams.get("limit"))) || 100, 500));
         const logs = await prisma.auditLog.findMany({
             where: { userId: user.id },
             orderBy: { createdAt: "desc" },
