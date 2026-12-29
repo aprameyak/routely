@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cardSchema } from "../validators";
+import { CATEGORIES } from "../categories";
+import { cardSchema, paySchema } from "../validators";
 
 function baseCard() {
     return {
@@ -98,5 +99,33 @@ describe("cardSchema reward date windows", () => {
             expect(reward?.validFrom?.toISOString().slice(0, 10)).toBe("2026-07-01");
             expect(reward?.validTo?.toISOString().slice(0, 10)).toBe("2026-09-30");
         }
+    });
+});
+
+describe("spending category validation", () => {
+    const payment = { amountCents: 125, merchant: "  Corner Shop  " };
+
+    it.each(CATEGORIES)("accepts $id for payments and rewards", ({ id }) => {
+        expect(paySchema.parse({ ...payment, category: id }).category).toBe(id);
+        const rewards = [{ category: id, multiplier: 2 }];
+        expect(cardSchema.parse({ ...baseCard(), rewards }).rewards).toMatchObject(rewards);
+    });
+
+    it.each(["", "Dining", " grocery ", "unknown"])("rejects noncanonical category %j", (category) => {
+        const reward = { category, multiplier: 2 };
+        expect(paySchema.safeParse({ ...payment, category }).success).toBe(false);
+        expect(cardSchema.safeParse({ ...baseCard(), rewards: [reward] }).success).toBe(false);
+    });
+
+    it("allows an omitted payment category and trims the merchant", () => {
+        expect(paySchema.parse(payment)).toEqual({ amountCents: 125, merchant: "Corner Shop" });
+    });
+
+    it("requires a category for rewards", () => {
+        expect(cardSchema.safeParse({ ...baseCard(), rewards: [{ multiplier: 2 }] }).success).toBe(false);
+    });
+
+    it("rejects a merchant that is empty after trimming", () => {
+        expect(paySchema.safeParse({ ...payment, merchant: "  \t " }).success).toBe(false);
     });
 });
