@@ -247,6 +247,32 @@ describe("routePayment", () => {
     });
 });
 describe("activeMultiplier", () => {
+    it("uses the rotating rate within its inclusive window and the base rate outside it", () => {
+        const c = card({ id: "flex", nickname: "Flex" });
+        const base = {
+            ...c.rewards[0],
+            multiplier: 2,
+            validFrom: new Date("2024-02-01T00:00:00Z"),
+            validTo: new Date("2024-03-31T23:59:59Z"),
+        };
+        c.rewards = [base, {
+            ...base,
+            id: "bonus",
+            category: "travel",
+            multiplier: 5,
+            isRotating: true,
+            validFrom: new Date("2024-02-29T00:00:00Z"),
+            validTo: new Date("2024-02-29T23:59:59.999Z"),
+        }];
+        const rate = (at: string) => activeMultiplier(c, "travel", new Date(at)).multiplier;
+
+        expect(rate("2024-02-28T23:59:59.999Z")).toBe(2);
+        expect(rate("2024-02-28T19:00:00-05:00")).toBe(5);
+        expect(rate("2024-02-29T23:59:59.999Z")).toBe(5);
+        expect(rate("2024-03-01T00:00:00Z")).toBe(2);
+        expect(rate("2024-04-01T00:00:00Z")).toBe(1);
+    });
+
     it("reports rotating note", () => {
         const c = card({
             id: "flex",
