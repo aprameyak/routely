@@ -23,3 +23,7 @@ prisma/dev.db
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Cloudflare build output
+.open-next/
+.wrangler/
